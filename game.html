@@ -1,0 +1,955 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Stickman Moon Brawl</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0;}
+html,body{width:100%;height:100%;background:#0a1220;font-family:system-ui,sans-serif;overflow:hidden;}
+#wrap{position:fixed;top:0;left:0;display:flex;flex-direction:column;transform-origin:0 0;}
+.screen{display:none;flex-direction:column;}
+.screen.active{display:flex;}
+
+/* SETUP */
+#setup{background:#0a1220;align-items:center;justify-content:center;padding:30px 20px;}
+.su-title{font-size:24px;font-weight:700;color:#fff;margin:0;}
+.su-sub{font-size:10px;color:rgba(255,255,255,.35);text-transform:uppercase;letter-spacing:.08em;margin:4px 0 18px;}
+.cam-wrap{position:relative;width:130px;height:130px;margin:0 auto 10px;}
+.cam-ring{position:absolute;inset:0;border-radius:50%;overflow:hidden;background:#0d1f35;border:3px solid rgba(255,255,255,.1);}
+#cam-video{width:100%;height:100%;object-fit:cover;transform:scaleX(-1);}
+.cam-ov{position:absolute;inset:0;border-radius:50%;border:3px solid #185FA5;pointer-events:none;}
+.prev-wrap{width:130px;height:130px;margin:0 auto 10px;}
+.prev-ring{width:130px;height:130px;border-radius:50%;overflow:hidden;border:3px solid #185FA5;}
+#prev-img{width:100%;height:100%;object-fit:cover;display:none;}
+#cam-canvas{display:none;}
+.cam-st{font-size:11px;text-align:center;margin-bottom:10px;max-width:280px;line-height:1.5;color:rgba(255,255,255,.4);}
+.cam-st.err{color:#E24B4A;}.cam-st.ok{color:#5cb85c;}
+.s-btns{display:flex;flex-direction:column;align-items:center;gap:7px;}
+.s-btn{display:block;width:200px;padding:10px 0;border-radius:9px;font-size:13px;font-weight:600;cursor:pointer;border:none;text-align:center;transition:opacity .15s,transform .1s;}
+.s-btn:hover{opacity:.88;}.s-btn:active{transform:scale(.97);}
+.btn-snap{background:#185FA5;color:#fff;}
+.btn-retake{background:rgba(255,255,255,.1);color:#fff;border:1px solid rgba(255,255,255,.15);}
+.btn-skip{background:rgba(255,255,255,.06);color:rgba(255,255,255,.4);border:1px solid rgba(255,255,255,.1);font-size:11px;padding:8px 0;}
+.btn-go{background:#2d7a1f;color:#fff;}
+
+/* MENU */
+#menu{position:relative;overflow:hidden;background:#0a1220;align-items:center;justify-content:center;}
+#menu-bg{position:absolute;inset:0;}
+#menu-fg{position:relative;z-index:2;display:flex;flex-direction:column;align-items:center;padding:20px;width:100%;}
+.m-av{display:flex;flex-direction:column;align-items:center;gap:4px;margin-bottom:10px;}
+.m-av-ring{width:50px;height:50px;border-radius:50%;overflow:hidden;border:2.5px solid rgba(255,255,255,.3);}
+.m-av-ring img{width:100%;height:100%;object-fit:cover;}
+.m-av-lbl{font-size:9px;color:rgba(255,255,255,.4);text-transform:uppercase;letter-spacing:.06em;}
+.m-title{font-size:36px;font-weight:700;color:#fff;letter-spacing:-1px;margin:0;text-shadow:0 2px 10px rgba(0,0,0,.4);}
+.m-sub{font-size:10px;color:rgba(255,255,255,.4);letter-spacing:.1em;text-transform:uppercase;margin:4px 0 16px;}
+.m-btn{display:block;width:200px;padding:11px 0;margin:0 auto 8px;border-radius:9px;font-size:13px;font-weight:600;cursor:pointer;border:none;text-align:center;transition:opacity .15s,transform .1s;}
+.m-btn:hover{opacity:.88;}.m-btn:active{transform:scale(.96);}
+.btn-bot{background:#185FA5;color:#fff;}
+.btn-public{background:linear-gradient(135deg,#7c3aed,#db2777);color:#fff;}
+.btn-private{background:linear-gradient(135deg,#0369a1,#0891b2);color:#fff;}
+.btn-chpic{background:rgba(255,255,255,.07);color:rgba(255,255,255,.5);border:1px solid rgba(255,255,255,.1);font-size:11px;padding:9px 0;}
+.m-stats{display:flex;gap:24px;margin-top:14px;}
+.mst{text-align:center;}
+.mst-n{font-size:18px;font-weight:600;color:#fff;}
+.mst-l{font-size:9px;color:rgba(255,255,255,.35);text-transform:uppercase;letter-spacing:.06em;margin-top:1px;}
+.m-ver{position:absolute;bottom:6px;right:10px;font-size:9px;color:rgba(255,255,255,.15);}
+
+/* LOBBY (private + public) */
+#lobby{background:#0a1220;align-items:center;justify-content:center;padding:24px 20px;}
+.lob-title{font-size:22px;font-weight:700;color:#fff;margin:0 0 4px;}
+.lob-sub{font-size:11px;color:rgba(255,255,255,.35);margin:0 0 20px;text-align:center;}
+.lob-card{background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.1);border-radius:12px;padding:18px;width:100%;max-width:340px;margin-bottom:12px;}
+.lob-card h3{font-size:10px;font-weight:700;color:rgba(255,255,255,.45);text-transform:uppercase;letter-spacing:.07em;margin:0 0 12px;}
+.code-big{font-size:42px;font-weight:700;color:#fff;letter-spacing:8px;text-align:center;margin:6px 0;font-family:monospace;}
+.lob-st{font-size:11px;color:rgba(255,255,255,.4);text-align:center;margin-top:6px;}
+.lob-st.wait{color:#EF9F27;}.lob-st.ok{color:#5cb85c;}.lob-st.err{color:#E24B4A;}
+.prow{display:flex;gap:10px;justify-content:center;margin:10px 0;}
+.pslot{display:flex;flex-direction:column;align-items:center;gap:4px;}
+.pslot-av{width:40px;height:40px;border-radius:50%;overflow:hidden;border:2px solid rgba(255,255,255,.15);}
+.pslot-av img,.pslot-av canvas{width:100%;height:100%;object-fit:cover;border-radius:50%;}
+.pslot-av.empty{background:rgba(255,255,255,.07);border:2px dashed rgba(255,255,255,.15);display:flex;align-items:center;justify-content:center;font-size:16px;}
+.pslot-name{font-size:9px;color:rgba(255,255,255,.4);}
+.pslot-st{font-size:8px;color:#5cb85c;}
+.vs-badge{font-size:16px;font-weight:700;color:rgba(255,255,255,.2);align-self:center;}
+.l-input{width:100%;padding:11px 12px;border-radius:7px;border:1px solid rgba(255,255,255,.15);background:rgba(255,255,255,.07);color:#fff;font-size:20px;font-weight:700;text-align:center;letter-spacing:5px;text-transform:uppercase;font-family:monospace;margin-bottom:8px;outline:none;}
+.l-input:focus{border-color:#185FA5;}
+.l-input::placeholder{color:rgba(255,255,255,.2);letter-spacing:2px;font-size:13px;font-weight:400;}
+.l-btn{display:block;width:100%;padding:10px 0;border-radius:7px;font-size:13px;font-weight:600;cursor:pointer;border:none;text-align:center;margin-bottom:6px;transition:opacity .15s;}
+.l-btn:hover{opacity:.85;}.l-btn:disabled{opacity:.4;cursor:default;}
+.l-btn-create{background:linear-gradient(135deg,#0369a1,#0891b2);color:#fff;}
+.l-btn-join{background:#185FA5;color:#fff;}
+.l-btn-queue{background:linear-gradient(135deg,#7c3aed,#db2777);color:#fff;}
+.l-btn-back{background:rgba(255,255,255,.06);color:rgba(255,255,255,.4);border:1px solid rgba(255,255,255,.1);font-size:11px;padding:9px 0;}
+.l-err{font-size:11px;color:#E24B4A;text-align:center;min-height:14px;margin-top:2px;}
+.queue-anim{display:flex;align-items:center;justify-content:center;gap:6px;margin:8px 0;}
+.q-dot{width:8px;height:8px;border-radius:50%;background:#7c3aed;animation:qdot 1.2s ease-in-out infinite;}
+.q-dot:nth-child(2){animation-delay:.2s;background:#a855f7;}
+.q-dot:nth-child(3){animation-delay:.4s;background:#db2777;}
+@keyframes qdot{0%,80%,100%{transform:scale(.5);opacity:.3;}40%{transform:scale(1);opacity:1;}}
+.q-count{font-size:11px;color:rgba(255,255,255,.35);text-align:center;}
+
+/* GAME */
+#game{background:#000;}
+#hud{display:flex;justify-content:space-between;align-items:center;padding:6px 12px;background:rgba(0,0,0,.65);border-bottom:1px solid rgba(255,255,255,.07);flex-shrink:0;}
+.fighter{display:flex;align-items:center;gap:6px;}
+.fighter.r{flex-direction:row-reverse;}
+.f-av{width:24px;height:24px;border-radius:50%;overflow:hidden;border:1.5px solid rgba(255,255,255,.2);flex-shrink:0;}
+.f-av canvas,.f-av img{width:100%;height:100%;border-radius:50%;object-fit:cover;}
+.f-info{display:flex;flex-direction:column;gap:3px;}
+.f-info.r{align-items:flex-end;}
+.fname{font-size:8px;font-weight:600;color:rgba(255,255,255,.45);letter-spacing:.05em;text-transform:uppercase;}
+.hpt{width:110px;height:4px;background:rgba(255,255,255,.12);border-radius:2px;overflow:hidden;}
+.hpf{height:100%;border-radius:2px;transition:width .1s;}
+#mid{display:flex;flex-direction:column;align-items:center;}
+#sc{font-size:17px;font-weight:600;color:#fff;}
+#scl{font-size:8px;color:rgba(255,255,255,.28);text-transform:uppercase;letter-spacing:.06em;}
+#mode-pill{font-size:8px;padding:2px 6px;border-radius:10px;font-weight:600;margin-top:2px;}
+.pill-bot{background:rgba(255,255,255,.1);color:rgba(255,255,255,.4);}
+.pill-online{background:linear-gradient(135deg,#7c3aed,#db2777);color:#fff;}
+#gc{display:block;touch-action:none;cursor:crosshair;flex-shrink:0;}
+#bbar{display:flex;align-items:center;justify-content:space-between;padding:5px 11px;background:rgba(0,0,0,.5);border-top:1px solid rgba(255,255,255,.06);flex-shrink:0;}
+#bar{display:flex;align-items:center;gap:5px;font-size:9px;color:rgba(255,255,255,.3);flex-wrap:wrap;flex:1;}
+#bar kbd{display:inline-block;padding:1px 4px;border:1px solid rgba(255,255,255,.13);border-radius:3px;font-size:8px;color:rgba(255,255,255,.35);font-family:monospace;}
+#btn-ff{padding:3px 9px;border-radius:5px;border:1px solid rgba(255,80,80,.28);background:rgba(255,60,60,.07);color:rgba(255,110,110,.65);font-size:9px;font-weight:600;cursor:pointer;white-space:nowrap;}
+#btn-ff:hover{opacity:.7;}
+#go{display:none;flex-direction:column;align-items:center;gap:10px;padding:16px 20px;background:rgba(0,0,0,.93);border-top:1px solid rgba(255,255,255,.08);flex-shrink:0;}
+.go-t{font-size:20px;font-weight:700;color:#fff;}
+.go-s{font-size:11px;color:rgba(255,255,255,.45);}
+.go-btns{display:flex;gap:8px;}
+.go-btns button{padding:8px 15px;font-size:12px;border-radius:7px;font-weight:600;cursor:pointer;border:1px solid rgba(255,255,255,.16);background:rgba(255,255,255,.08);color:#fff;}
+.go-btns button:hover{background:rgba(255,255,255,.14);}
+.go-btns .bp{background:#185FA5;border-color:#185FA5;}
+/* waiting for rematch */
+#go-waiting{font-size:11px;color:rgba(255,255,255,.4);display:none;}
+</style>
+</head>
+<body>
+<div id="wrap">
+
+<!-- SETUP -->
+<div id="setup" class="screen active">
+  <p class="su-title">Stickman Moon Brawl</p>
+  <p class="su-sub">Take a selfie for your stickman</p>
+  <div class="cam-wrap" id="cam-wrap">
+    <div class="cam-ring"><video id="cam-video" autoplay playsinline muted></video></div>
+    <div class="cam-ov"></div>
+  </div>
+  <div class="prev-wrap" id="prev-wrap" style="display:none;">
+    <div class="prev-ring"><img id="prev-img" alt="selfie"></div>
+  </div>
+  <canvas id="cam-canvas" width="320" height="320"></canvas>
+  <p class="cam-st" id="cam-st">Starting camera…</p>
+  <div class="s-btns">
+    <button class="s-btn btn-snap" id="btn-snap" style="display:none;">📸 &nbsp;Take selfie</button>
+    <button class="s-btn btn-retake" id="btn-retake" style="display:none;">↩ &nbsp;Retake</button>
+    <button class="s-btn btn-go" id="btn-go" style="display:none;">▶ &nbsp;Let's play!</button>
+    <button class="s-btn btn-skip" id="btn-skip">Skip — use default</button>
+  </div>
+</div>
+
+<!-- MENU -->
+<div id="menu" class="screen">
+  <canvas id="menu-bg"></canvas>
+  <div id="menu-fg">
+    <div class="m-av">
+      <div class="m-av-ring"><img id="menu-av" src="" alt="You"></div>
+      <span class="m-av-lbl">You</span>
+    </div>
+    <h1 class="m-title">Stickman</h1>
+    <p class="m-sub">Moon Brawl</p>
+    <button class="m-btn btn-bot"     id="btn-vs-bot">🤖 &nbsp;vs Bot</button>
+    <button class="m-btn btn-public"  id="btn-public">⚡ &nbsp;Public 1v1</button>
+    <button class="m-btn btn-private" id="btn-private">🔒 &nbsp;Private 1v1</button>
+    <button class="m-btn btn-chpic"   id="btn-change">Change profile pic</button>
+    <div class="m-stats">
+      <div class="mst"><div class="mst-n" id="ms-w">0</div><div class="mst-l">Wins</div></div>
+      <div class="mst"><div class="mst-n" id="ms-l">0</div><div class="mst-l">Losses</div></div>
+      <div class="mst"><div class="mst-n" id="ms-b">0</div><div class="mst-l">Best</div></div>
+    </div>
+  </div>
+  <span class="m-ver">v2.0</span>
+</div>
+
+<!-- LOBBY -->
+<div id="lobby" class="screen">
+  <h2 class="lob-title" id="lob-title">Online Play</h2>
+  <p class="lob-sub" id="lob-sub">Connect to server then choose a mode</p>
+
+  <!-- Public queue card -->
+  <div class="lob-card" id="card-public" style="display:none;">
+    <h3>Public Matchmaking</h3>
+    <div class="queue-anim"><div class="q-dot"></div><div class="q-dot"></div><div class="q-dot"></div></div>
+    <div class="lob-st wait" id="q-status">Searching for an opponent…</div>
+    <div class="q-count" id="q-count"></div>
+    <button class="l-btn" style="background:rgba(255,255,255,.08);color:rgba(255,255,255,.5);border:1px solid rgba(255,255,255,.1);margin-top:10px;" id="btn-leave-queue">Cancel</button>
+  </div>
+
+  <!-- Private room card -->
+  <div class="lob-card" id="card-private" style="display:none;">
+    <h3>Private Room — Create</h3>
+    <div class="code-big" id="code-display">—</div>
+    <div class="prow">
+      <div class="pslot">
+        <div class="pslot-av"><canvas id="slot-me" width="40" height="40"></canvas></div>
+        <div class="pslot-name">You</div>
+        <div class="pslot-st">✓ Ready</div>
+      </div>
+      <div class="vs-badge">VS</div>
+      <div class="pslot" id="slot-opp">
+        <div class="pslot-av empty">👤</div>
+        <div class="pslot-name">Waiting…</div>
+        <div class="pslot-st" style="color:#EF9F27;">Pending</div>
+      </div>
+    </div>
+    <div class="lob-st wait" id="priv-status">Press button to create a room</div>
+    <div class="l-err" id="priv-err"></div>
+    <button class="l-btn l-btn-create" id="btn-create" style="margin-top:8px;">Generate room code</button>
+  </div>
+
+  <!-- Join card (private) -->
+  <div class="lob-card" id="card-join" style="display:none;">
+    <h3>Private Room — Join</h3>
+    <input class="l-input" id="join-input" maxlength="4" placeholder="Enter code" autocomplete="off" spellcheck="false">
+    <button class="l-btn l-btn-join" id="btn-join">Join</button>
+    <div class="l-err" id="join-err"></div>
+  </div>
+
+  <!-- Server connection status -->
+  <div class="lob-card" id="card-conn">
+    <h3>Server</h3>
+    <div class="lob-st" id="conn-st">Connecting…</div>
+    <div class="l-err" id="conn-err"></div>
+  </div>
+
+  <button class="l-btn l-btn-back" id="btn-lob-back">← Back to menu</button>
+</div>
+
+<!-- GAME -->
+<div id="game" class="screen">
+  <div id="hud">
+    <div class="fighter">
+      <div class="f-av"><canvas id="hud-me" width="24" height="24"></canvas></div>
+      <div class="f-info">
+        <div class="fname">You</div>
+        <div class="hpt"><div class="hpf" id="php" style="width:100%;background:#185FA5"></div></div>
+      </div>
+    </div>
+    <div id="mid">
+      <div id="sc">0</div>
+      <div id="scl">score</div>
+      <div id="mode-pill" class="pill-bot">vs Bot</div>
+    </div>
+    <div class="fighter r">
+      <div class="f-av" id="opp-av-wrap"><canvas id="hud-opp" width="24" height="24"></canvas></div>
+      <div class="f-info r">
+        <div class="fname" id="opp-name">Bot</div>
+        <div class="hpt"><div class="hpf" id="bhp" style="width:100%;background:#A32D2D"></div></div>
+      </div>
+    </div>
+  </div>
+  <canvas id="gc"></canvas>
+  <div id="bbar">
+    <div id="bar"><kbd>drag</kbd> walk &nbsp;·&nbsp; <kbd>swipe+release</kbd> fling &nbsp;·&nbsp; <kbd>↑drag</kbd> jump &nbsp;·&nbsp; <kbd>space</kbd> punch</div>
+    <button id="btn-ff">✕ Forfeit</button>
+  </div>
+  <div id="go">
+    <div class="go-t" id="go-t">You win!</div>
+    <div class="go-s" id="go-s"></div>
+    <div class="go-btns" id="go-btns">
+      <button class="bp" id="btn-rematch">Rematch</button>
+      <button id="btn-menu2">Menu</button>
+    </div>
+    <div id="go-waiting">Waiting for opponent…</div>
+  </div>
+</div>
+
+</div><!-- wrap -->
+
+<script>
+// ════════════════════════════════════════════════════════════
+// LAYOUT — scale to fill window
+// ════════════════════════════════════════════════════════════
+const DW=720, DH=520, GW=720, GH=420, GND_OFF=78;
+const wrap=document.getElementById('wrap');
+const mc=document.getElementById('menu-bg');
+const cv=document.getElementById('gc');
+mc.width=DW; mc.height=DH; cv.width=GW; cv.height=GH;
+wrap.style.width=DW+'px'; wrap.style.height=DH+'px';
+['setup','menu','lobby','game'].forEach(id=>{
+  const el=document.getElementById(id);
+  if(el){el.style.width=DW+'px';}
+});
+document.getElementById('setup').style.height=DH+'px';
+document.getElementById('menu').style.height=DH+'px';
+document.getElementById('lobby').style.height=DH+'px';
+
+function fitWindow(){
+  const s=Math.min(window.innerWidth/DW,window.innerHeight/DH);
+  wrap.style.transform=`scale(${s})`;
+  const sw=DW*s,sh=DH*s;
+  wrap.style.left=((window.innerWidth-sw)/2)+'px';
+  wrap.style.top=((window.innerHeight-sh)/2)+'px';
+}
+fitWindow(); window.addEventListener('resize',fitWindow);
+
+// ════════════════════════════════════════════════════════════
+// WEBSOCKET
+// ════════════════════════════════════════════════════════════
+let ws=null, myRole=null, gameMode='bot'; // 'bot'|'online'
+let wsConnected=false;
+
+function connectWS(){
+  const host=location.hostname||'localhost';
+  const port=location.port||3000;
+  ws=new WebSocket(`ws://${host}:${port}`);
+  ws.onopen=()=>{
+    wsConnected=true;
+    document.getElementById('conn-st').textContent='Connected ✓';
+    document.getElementById('conn-st').className='lob-st ok';
+    document.getElementById('conn-err').textContent='';
+    // send avatar
+    if(myDataURL) ws.send(JSON.stringify({type:'set_avatar',avatar:myDataURL}));
+  };
+  ws.onclose=()=>{
+    wsConnected=false;
+    document.getElementById('conn-st').textContent='Disconnected — reload to reconnect';
+    document.getElementById('conn-st').className='lob-st err';
+  };
+  ws.onerror=()=>{
+    document.getElementById('conn-err').textContent='Cannot reach server. Is it running?';
+  };
+  ws.onmessage=(e)=>{
+    let msg; try{msg=JSON.parse(e.data);}catch{return;}
+    handleServerMsg(msg);
+  };
+}
+
+function wsSend(obj){
+  if(ws&&wsConnected) ws.send(JSON.stringify(obj));
+}
+
+function handleServerMsg(msg){
+  switch(msg.type){
+    case 'connected': break;
+
+    case 'room_created':
+      document.getElementById('code-display').textContent=msg.code;
+      document.getElementById('priv-status').textContent='Share this code with your friend';
+      document.getElementById('priv-status').className='lob-st wait';
+      document.getElementById('btn-create').disabled=true;
+      document.getElementById('btn-create').textContent='✓ Room created';
+      break;
+
+    case 'queued':
+      document.getElementById('q-status').textContent='Searching for an opponent…';
+      document.getElementById('q-count').textContent=`${msg.position} player${msg.position>1?'s':''} in queue`;
+      break;
+
+    case 'match_start':
+      myRole=msg.role;
+      if(msg.opponentAvatar) loadOppAvatar(msg.opponentAvatar);
+      gameMode='online';
+      // small delay so both clients are ready
+      setTimeout(()=>goGame(),400);
+      break;
+
+    case 'opponent_avatar':
+      if(msg.avatar) loadOppAvatar(msg.avatar);
+      break;
+
+    case 'state':
+      if(bot&&msg.state) applyRemoteState(msg.state);
+      break;
+
+    case 'punch':
+      if(bot&&!over) wobHit(bot,(myRole==='host'?-1:1)*2,0);
+      break;
+
+    case 'hp':
+      // opponent is reporting their own HP
+      if(bot) { bot.hp=Math.max(0,msg.hp); uiUp(); }
+      break;
+
+    case 'opponent_left':
+      if(!over){
+        over=true;
+        document.getElementById('go-t').textContent='Opponent disconnected';
+        document.getElementById('go-s').textContent='You win by default!';
+        document.getElementById('go').style.display='flex';
+        wins++;
+      }
+      break;
+
+    case 'rematch_request':
+      document.getElementById('go-waiting').style.display='block';
+      break;
+
+    case 'rematch_go':
+      myRole=msg.role;
+      document.getElementById('go-waiting').style.display='none';
+      resetGame();
+      break;
+
+    case 'error':
+      document.getElementById('join-err').textContent=msg.msg;
+      document.getElementById('priv-err').textContent=msg.msg;
+      break;
+  }
+}
+
+// ════════════════════════════════════════════════════════════
+// AVATARS
+// ════════════════════════════════════════════════════════════
+let myDataURL=null, myAC=null, oppAC=null, camStream=null;
+let wins=0, losses=0, best=0;
+const GND=GH-GND_OFF;
+
+function buildDefAC(col){
+  const ac=document.createElement('canvas'); ac.width=60; ac.height=60;
+  const c=ac.getContext('2d'),r=30;
+  c.beginPath();c.arc(r,r,r,0,Math.PI*2);c.fillStyle=col;c.fill();
+  c.fillStyle='rgba(255,255,255,.9)';
+  c.beginPath();c.arc(r-9,r-5,5,0,Math.PI*2);c.fill();
+  c.beginPath();c.arc(r+9,r-5,5,0,Math.PI*2);c.fill();
+  c.strokeStyle='rgba(255,255,255,.9)';c.lineWidth=2.5;c.lineCap='round';
+  c.beginPath();c.arc(r,r+3,9,.2,Math.PI-.2);c.stroke();
+  return ac;
+}
+const myDefAC=buildDefAC('#185FA5');
+const botDefAC=buildDefAC('#A32D2D');
+function getMyAC(){return myAC||myDefAC;}
+function getOppAC(){return oppAC||(gameMode==='online'?buildDefAC('#A32D2D'):botDefAC);}
+
+function loadOppAvatar(dataURL){
+  const ac=document.createElement('canvas'); ac.width=60; ac.height=60;
+  const img=new Image();
+  img.onload=function(){
+    const c=ac.getContext('2d');
+    c.beginPath();c.arc(30,30,30,0,Math.PI*2);c.clip();
+    c.drawImage(img,0,0,60,60);
+    oppAC=ac;
+    // update HUD
+    const el=document.getElementById('hud-opp');
+    if(el){drawSmAv(el,oppAC);}
+  };
+  img.src=dataURL;
+}
+
+function drawSmAv(el,ac){
+  const c=el.getContext('2d'),sz=el.width;
+  c.clearRect(0,0,sz,sz);
+  c.save();c.beginPath();c.arc(sz/2,sz/2,sz/2,0,Math.PI*2);c.clip();
+  c.drawImage(ac,0,0,sz,sz);c.restore();
+}
+function refreshAvatars(){
+  drawSmAv(document.getElementById('hud-me'),getMyAC());
+  drawSmAv(document.getElementById('hud-opp'),getOppAC());
+  const slotMe=document.getElementById('slot-me');
+  if(slotMe) drawSmAv(slotMe,getMyAC());
+  document.getElementById('menu-av').src=myDataURL||myDefAC.toDataURL();
+}
+refreshAvatars();
+
+// ════════════════════════════════════════════════════════════
+// CAMERA
+// ════════════════════════════════════════════════════════════
+async function startCamera(){
+  const st=document.getElementById('cam-st');
+  st.textContent='Starting camera…';st.className='cam-st';
+  try{
+    try{camStream=await navigator.mediaDevices.getUserMedia({video:{facingMode:'user',width:{ideal:640},height:{ideal:640}},audio:false});}
+    catch(e){camStream=await navigator.mediaDevices.getUserMedia({video:true,audio:false});}
+    const v=document.getElementById('cam-video');
+    v.srcObject=camStream;await v.play();
+    st.textContent='Center your face then tap Take selfie';st.className='cam-st ok';
+    document.getElementById('btn-snap').style.display='block';
+  }catch(e){
+    let m='Camera unavailable.';
+    if(e.name==='NotAllowedError')m='Camera permission denied — click Skip.';
+    else if(e.name==='NotFoundError')m='No camera found — click Skip.';
+    else m='Camera error — click Skip to use default avatar.';
+    st.textContent=m;st.className='cam-st err';
+  }
+}
+function stopCamera(){if(camStream){camStream.getTracks().forEach(t=>t.stop());camStream=null;}}
+
+function takeSnap(){
+  const v=document.getElementById('cam-video');
+  const cn=document.getElementById('cam-canvas');
+  const c=cn.getContext('2d');
+  c.save();c.translate(cn.width,0);c.scale(-1,1);c.drawImage(v,0,0,cn.width,cn.height);c.restore();
+  const url=cn.toDataURL('image/jpeg',.8);
+  myDataURL=url;
+  const ac=document.createElement('canvas');ac.width=60;ac.height=60;
+  const img=new Image();
+  img.onload=function(){
+    const c2=ac.getContext('2d');
+    c2.beginPath();c2.arc(30,30,30,0,Math.PI*2);c2.clip();
+    c2.drawImage(img,0,0,60,60);
+    myAC=ac;refreshAvatars();
+    if(ws&&wsConnected) wsSend({type:'set_avatar',avatar:url});
+  };
+  img.src=url;
+  document.getElementById('prev-img').src=url;
+  document.getElementById('prev-img').style.display='block';
+  document.getElementById('cam-wrap').style.display='none';
+  document.getElementById('prev-wrap').style.display='block';
+  const st=document.getElementById('cam-st');st.textContent='Looking good!';st.className='cam-st ok';
+  document.getElementById('btn-snap').style.display='none';
+  document.getElementById('btn-retake').style.display='block';
+  document.getElementById('btn-go').style.display='block';
+  document.getElementById('btn-skip').style.display='none';
+  stopCamera();
+}
+function retake(){
+  myDataURL=null;myAC=null;
+  document.getElementById('prev-wrap').style.display='none';
+  document.getElementById('cam-wrap').style.display='block';
+  ['btn-retake','btn-go','btn-snap'].forEach(id=>document.getElementById(id).style.display='none');
+  document.getElementById('btn-skip').style.display='block';
+  startCamera();
+}
+
+// ════════════════════════════════════════════════════════════
+// NAV
+// ════════════════════════════════════════════════════════════
+function show(id){['setup','menu','lobby','game'].forEach(s=>document.getElementById(s).classList.remove('active'));document.getElementById(id).classList.add('active');}
+
+function goMenu(){
+  stopCamera();show('menu');
+  document.getElementById('ms-w').textContent=wins;
+  document.getElementById('ms-l').textContent=losses;
+  document.getElementById('ms-b').textContent=best;
+  oppAC=null;
+  refreshAvatars();startMenuAnim();
+}
+function goSetup(){
+  stopMenuAnim();show('setup');
+  document.getElementById('cam-wrap').style.display='block';
+  document.getElementById('prev-wrap').style.display='none';
+  ['btn-snap','btn-retake','btn-go'].forEach(id=>document.getElementById(id).style.display='none');
+  document.getElementById('btn-skip').style.display='block';
+  startCamera();
+}
+function goLobbyPublic(){
+  stopMenuAnim();
+  document.getElementById('lob-title').textContent='Public 1v1';
+  document.getElementById('lob-sub').textContent='Join the global queue and fight a random player';
+  document.getElementById('card-public').style.display='block';
+  document.getElementById('card-private').style.display='none';
+  document.getElementById('card-join').style.display='none';
+  show('lobby');
+  connectWS();
+  // auto-join queue after brief connect window
+  setTimeout(()=>{
+    if(wsConnected) wsSend({type:'join_queue',avatar:myDataURL||null});
+  },800);
+}
+function goLobbyPrivate(){
+  stopMenuAnim();
+  document.getElementById('lob-title').textContent='Private 1v1';
+  document.getElementById('lob-sub').textContent='Create a room or join a friend\'s room with a code';
+  document.getElementById('card-public').style.display='none';
+  document.getElementById('card-private').style.display='block';
+  document.getElementById('card-join').style.display='block';
+  show('lobby');
+  // reset UI
+  document.getElementById('code-display').textContent='—';
+  document.getElementById('priv-status').textContent='Press button to create a room';
+  document.getElementById('priv-status').className='lob-st wait';
+  document.getElementById('btn-create').disabled=false;
+  document.getElementById('btn-create').textContent='Generate room code';
+  document.getElementById('priv-err').textContent='';
+  document.getElementById('join-err').textContent='';
+  document.getElementById('join-input').value='';
+  document.getElementById('slot-opp').innerHTML='<div class="pslot-av empty">👤</div><div class="pslot-name">Waiting…</div><div class="pslot-st" style="color:#EF9F27;">Pending</div>';
+  connectWS();
+}
+function goGame(){
+  stopMenuAnim();show('game');
+  // update HUD mode
+  const pill=document.getElementById('mode-pill');
+  const oppNameEl=document.getElementById('opp-name');
+  if(gameMode==='online'){
+    pill.textContent='Online';pill.className='mode-pill pill-online';
+    oppNameEl.textContent='Opponent';
+  } else {
+    pill.textContent='vs Bot';pill.className='mode-pill pill-bot';
+    oppNameEl.textContent='Bot';
+    oppAC=null;
+  }
+  refreshAvatars();
+  resetGame();
+}
+function forfeit(){
+  if(!over){over=true;losses++;setTimeout(goMenu,80);}
+}
+
+// Buttons
+document.getElementById('btn-vs-bot').addEventListener('click',()=>{gameMode='bot';goGame();});
+document.getElementById('btn-public').addEventListener('click',goLobbyPublic);
+document.getElementById('btn-private').addEventListener('click',goLobbyPrivate);
+document.getElementById('btn-change').addEventListener('click',goSetup);
+document.getElementById('btn-snap').addEventListener('click',takeSnap);
+document.getElementById('btn-retake').addEventListener('click',retake);
+document.getElementById('btn-skip').addEventListener('click',()=>{stopCamera();goMenu();});
+document.getElementById('btn-go').addEventListener('click',()=>{stopCamera();goMenu();});
+document.getElementById('btn-lob-back').addEventListener('click',()=>{wsSend({type:'leave_queue'});goMenu();});
+document.getElementById('btn-leave-queue').addEventListener('click',()=>{wsSend({type:'leave_queue'});goMenu();});
+document.getElementById('btn-create').addEventListener('click',()=>wsSend({type:'create_room'}));
+document.getElementById('btn-join').addEventListener('click',()=>{
+  const code=document.getElementById('join-input').value.trim().toUpperCase();
+  if(code.length!==4){document.getElementById('join-err').textContent='Enter a 4-letter code.';return;}
+  wsSend({type:'join_room',code,avatar:myDataURL||null});
+});
+document.getElementById('btn-ff').addEventListener('click',forfeit);
+document.getElementById('btn-rematch').addEventListener('click',()=>{
+  if(gameMode==='online'){
+    wsSend({type:'rematch'});
+    document.getElementById('btn-rematch').disabled=true;
+    document.getElementById('go-waiting').style.display='block';
+  } else {resetGame();}
+});
+document.getElementById('btn-menu2').addEventListener('click',goMenu);
+
+// ════════════════════════════════════════════════════════════
+// MENU ANIMATION
+// ════════════════════════════════════════════════════════════
+const mct=mc.getContext('2d');
+let menuRAF=null;
+const dA={x:190,y:DH*.85,vx:.5,vy:-1,ph:0},dB={x:530,y:DH*.85,vx:-.4,vy:-.8,ph:2};
+
+function menuLoop(){
+  const W=DW,H=DH,MGND=H*.85;
+  mct.clearRect(0,0,W,H);mct.fillStyle='#0a1220';mct.fillRect(0,0,W,H);
+  mct.fillStyle='rgba(255,255,255,.5)';
+  [[80,35],[170,20],[290,50],[430,25],[530,45],[615,18],[55,75],[260,60]].forEach(([x,y])=>{mct.beginPath();mct.arc(x,y,1.1,0,Math.PI*2);mct.fill();});
+  mct.beginPath();mct.arc(W-85,62,26,0,Math.PI*2);mct.fillStyle='#e8dfc0';mct.fill();
+  mct.fillStyle='rgba(0,0,0,.09)';mct.beginPath();mct.arc(W-74,51,6,0,Math.PI*2);mct.fill();mct.beginPath();mct.arc(W-97,71,4,0,Math.PI*2);mct.fill();
+  mct.fillStyle='#0f1d30';mct.beginPath();mct.moveTo(0,H);mct.lineTo(0,MGND-60);mct.quadraticCurveTo(W*.25,MGND-110,W*.5,MGND-70);mct.quadraticCurveTo(W*.75,MGND-30,W,MGND-85);mct.lineTo(W,H);mct.closePath();mct.fill();
+  mct.fillStyle='#162538';mct.beginPath();mct.moveTo(0,H);mct.lineTo(0,MGND-28);mct.quadraticCurveTo(W*.3,MGND-55,W*.6,MGND-32);mct.quadraticCurveTo(W*.8,MGND-14,W,MGND-46);mct.lineTo(W,H);mct.closePath();mct.fill();
+  mct.fillStyle='#1a2d1a';mct.fillRect(0,MGND,W,H-MGND);
+  mct.strokeStyle='#2a4020';mct.lineWidth=1.5;mct.beginPath();mct.moveTo(0,MGND);mct.lineTo(W,MGND);mct.stroke();
+  [dA,dB].forEach((d,i)=>{
+    d.vy+=.045;d.x+=d.vx;d.y+=d.vy;
+    if(d.y>MGND-2){d.y=MGND;d.vy=-Math.abs(d.vy)*.65;}
+    if(d.y<60)d.vy=Math.abs(d.vy);
+    if(d.x<25||d.x>W-25)d.vx*=-1;
+    d.ph+=.05;
+    mStick(mct,d.x,d.y,i===0?'#185FA5':'#A32D2D',d.ph,.56,i===0?getMyAC():botDefAC);
+  });
+  menuRAF=requestAnimationFrame(menuLoop);
+}
+function startMenuAnim(){if(!menuRAF)menuLoop();}
+function stopMenuAnim(){if(menuRAF){cancelAnimationFrame(menuRAF);menuRAF=null;}}
+
+function mStick(c,x,gy,col,ph,s,av){
+  const sL=95*s,lgL=40*s,aL=32*s,tl=Math.sin(ph*.4)*.08,sin=Math.sin,cos=Math.cos,saB=tl-Math.PI/2;
+  const chX=x+sin(tl)*sL*.52,chY=gy-cos(tl)*sL*.52,nkX=x+sin(tl)*sL*.80,nkY=gy-cos(tl)*sL*.80,hdX=x+sin(tl)*sL,hdY=gy-cos(tl)*sL;
+  const lSX=chX+cos(saB+Math.PI)*14*s,lSY=chY+sin(saB+Math.PI)*14*s;
+  const ls=sin(ph)*.4,laA=.3-ls*.5;
+  const laHx=lSX+sin(tl+laA)*aL,laHy=lSY+cos(tl+laA)*aL;
+  const lhX=x-8*s,lhY=gy-5*s,rhX=x+8*s,rhY=gy-5*s;
+  const llA=Math.max(-.8,Math.min(.8,-.1+ls)),rlA=Math.max(-.8,Math.min(.8,-.1-ls));
+  const lfX=lhX+sin(tl+llA)*lgL,lfY=lhY+cos(tl+llA)*lgL,rfX=rhX+sin(tl+rlA)*lgL,rfY=rhY+cos(tl+rlA)*lgL;
+  c.save();c.lineCap='round';c.lineJoin='round';c.strokeStyle=col;c.globalAlpha=.6;c.lineWidth=2.5*s;
+  c.beginPath();c.moveTo(x,gy);c.lineTo(chX,chY);c.lineTo(nkX,nkY);c.stroke();
+  c.beginPath();c.moveTo(lhX,lhY);c.lineTo(rhX,rhY);c.stroke();
+  c.beginPath();c.moveTo(rhX,rhY);c.lineTo(rfX,rfY);c.stroke();
+  c.beginPath();c.moveTo(lhX,lhY);c.lineTo(lfX,lfY);c.stroke();
+  c.beginPath();c.moveTo(lSX,lSY);c.lineTo(laHx,laHy);c.stroke();
+  const hr=13*s;
+  c.save();c.beginPath();c.arc(hdX,hdY,hr,0,Math.PI*2);c.clip();c.drawImage(av,hdX-hr,hdY-hr,hr*2,hr*2);c.restore();
+  c.beginPath();c.arc(hdX,hdY,hr,0,Math.PI*2);c.strokeStyle=col;c.lineWidth=1.5*s;c.globalAlpha=.7;c.stroke();
+  c.restore();
+}
+
+// ════════════════════════════════════════════════════════════
+// GAME ENGINE
+// ════════════════════════════════════════════════════════════
+const ct=cv.getContext('2d');
+const S=.58,BASE_GRAV=.045;
+let score=0,over=false,frame=0,parts=[];
+let sfcnt=0;
+
+const keys={};
+window.addEventListener('keydown',e=>{keys[e.code]=true;if(e.code==='Space'){e.preventDefault();if(player&&!over)doSwing(player);}});
+window.addEventListener('keyup',e=>keys[e.code]=false);
+
+const cl=(v,a,b)=>Math.max(a,Math.min(b,v));
+const lr=(a,b,t)=>a+(b-a)*t;
+
+function mkC(x,col,isMe){return{x,y:GND,vx:0,vy:0,onGround:true,lean:0,wobble:0,wobbleV:0,hp:300,flash:0,col,isMe,facing:1,laA:.6,laV:0,raA:-.6,raV:0,llA:.2,llV:0,rlA:-.2,rlV:0,walkPhase:0,punching:0,punchDir:0,jumpLocked:false,flung:false,airTime:0,airPhase:0,landFrame:-999};}
+
+function spr(c,k1,k2,tgt,st,dm){const a=-(c[k1]-tgt)*st-c[k2]*dm;c[k2]=cl(c[k2]+a,-.35,.35);c[k1]=cl(c[k1]+c[k2],-2.5,2.5);}
+
+function updC(c,inX,inY){
+  if(!c.flung)c.vx=lr(c.vx,inX*1.8,.07);
+  if(c.flung&&Math.abs(c.vx)<1.0&&c.onGround)c.flung=false;
+  if(inY<-.3&&c.onGround&&!c.jumpLocked){c.vy=-7.2;c.onGround=false;c.jumpLocked=true;}
+  if(inY>=-.1)c.jumpLocked=false;
+  const grav=(!c.onGround&&c.vy>0)?BASE_GRAV*.38:BASE_GRAV;
+  c.vy+=grav;c.x+=c.vx;c.y+=c.vy;
+  const wasGnd=c.onGround;
+  if(c.onGround){if(!c.flung)c.vx*=.88;else c.vx*=.97;}else c.vx*=.999;
+  if(c.y>=GND){c.y=GND;c.vy=0;c.onGround=true;if(!wasGnd)c.landFrame=frame;}else c.onGround=false;
+  if(c.x<15){c.x=15;c.vx=Math.abs(c.vx)*.25;}if(c.x>GW-15){c.x=GW-15;c.vx=-Math.abs(c.vx)*.25;}
+  if(c.y<6){c.y=6;c.vy=Math.abs(c.vy)*.2;}
+  if(Math.abs(c.vx)>.05)c.facing=c.vx>0?1:-1;
+  c.lean=lr(c.lean,cl(c.vx*.1,-.5,.5),.06);
+  c.wobbleV+=(-c.wobble*.015-c.wobbleV*.10)+Math.sin(frame*.026+c.x*.003)*.0005;c.wobble+=c.wobbleV;
+  if(!c.onGround){c.airTime++;c.airPhase+=.06;}else c.airTime=0;
+  if(c.onGround&&Math.abs(c.vx)>.1)c.walkPhase+=.08*Math.sign(c.vx);
+  const ls=Math.sin(c.walkPhase)*(c.onGround?.44:.08);
+  let tLA,tRA,tLL,tRL;
+  if(c.punching>0){tLA=c.punchDir>0?-1.9:.5;tRA=c.punchDir>0?.5:-1.9;c.punching--;tLL=cl(-.1+ls+c.lean*.3,-.8,.8);tRL=cl(-.1-ls+c.lean*.3,-.8,.8);}
+  else if(!c.onGround){const sw=Math.sin(c.airPhase*1.5)*.18;tLA=1.0+sw;tRA=1.0-sw;const lk=Math.sin(c.airPhase*1.2)*.22;tLL=cl(-.5+lk,-.9,.6);tRL=cl(-.5-lk,-.9,.6);}
+  else{tLA=cl(.35-ls*.5,-.6,1.2);tRA=cl(.35+ls*.5,-.6,1.2);tLL=cl(-.1+ls+c.lean*.3,-.8,.8);tRL=cl(-.1-ls+c.lean*.3,-.8,.8);}
+  spr(c,'laA','laV',tLA,.11,.38);spr(c,'raA','raV',tRA,.11,.38);
+  spr(c,'llA','llV',tLL,.12,.48);spr(c,'rlA','rlV',tRL,.12,.48);
+  if(c.flash>0)c.flash--;
+}
+
+function doSwing(c){
+  if(over)return;
+  c.punching=22;c.punchDir=c.facing;c.vx+=c.facing*1.4;c.flung=true;
+  c.laV+=(Math.random()-.5)*.6;c.raV+=(Math.random()-.5)*.6;
+  if(gameMode==='online'&&c.isMe) wsSend({type:'punch'});
+}
+
+function wobHit(c,fx,fy){
+  c.lean+=fx*.2;c.wobbleV+=(Math.random()-.5)*.22;
+  c.laV+=(Math.random()-.5)*1.1;c.raV+=(Math.random()-.5)*1.1;
+  c.llV+=(Math.random()-.5)*.5;c.rlV+=(Math.random()-.5)*.5;
+  c.vx+=fx;c.vy+=fy;c.flung=true;
+}
+
+function applyRemoteState(st){
+  if(!bot)return;
+  // The remote player controls their character from their side
+  // We just mirror position/animation
+  bot.x=st.x;bot.y=st.y;bot.vx=st.vx;bot.vy=st.vy;
+  bot.lean=st.lean;bot.wobble=st.wobble;bot.walkPhase=st.walkPhase;
+  bot.laA=st.laA;bot.raA=st.raA;bot.llA=st.llA;bot.rlA=st.rlA;
+  bot.punching=st.punching;bot.punchDir=st.punchDir;bot.facing=st.facing;
+  bot.onGround=st.onGround;bot.airTime=st.airTime||0;bot.airPhase=st.airPhase||0;
+}
+
+function pushState(){
+  if(!player||gameMode!=='online')return;
+  wsSend({type:'state',state:{
+    x:Math.round(player.x),y:Math.round(player.y),
+    vx:+player.vx.toFixed(2),vy:+player.vy.toFixed(2),
+    lean:+player.lean.toFixed(3),wobble:+player.wobble.toFixed(3),
+    walkPhase:+player.walkPhase.toFixed(2),
+    laA:+player.laA.toFixed(2),raA:+player.raA.toFixed(2),
+    llA:+player.llA.toFixed(2),rlA:+player.rlA.toFixed(2),
+    punching:player.punching,punchDir:player.punchDir,facing:player.facing,
+    onGround:player.onGround,airTime:player.airTime,airPhase:+player.airPhase.toFixed(2)
+  }});
+}
+
+function getJ(c){
+  const hx=c.x,hy=c.y,tl=c.lean+c.wobble,sin=Math.sin,cos=Math.cos;
+  const sL=100*S,aL=34*S,lgL=42*S,saB=tl-Math.PI/2;
+  const chX=hx+sin(tl)*sL*.52,chY=hy-cos(tl)*sL*.52,nkX=hx+sin(tl)*sL*.80,nkY=hy-cos(tl)*sL*.80,hdX=hx+sin(tl)*sL,hdY=hy-cos(tl)*sL;
+  const lSX=chX+cos(saB+Math.PI)*17*S,lSY=chY+sin(saB+Math.PI)*17*S,rSX=chX+cos(saB)*17*S,rSY=chY+sin(saB)*17*S;
+  const laHx=lSX+sin(tl+c.laA-.1)*aL,laHy=lSY+cos(tl+c.laA-.1)*aL,raHx=rSX+sin(tl-c.raA+.1)*aL,raHy=rSY+cos(tl-c.raA+.1)*aL;
+  const lhX=hx-11*S+sin(tl)*7*S,lhY=hy-cos(tl)*7*S,rhX=hx+11*S+sin(tl)*7*S,rhY=hy-cos(tl)*7*S;
+  const lfX=lhX+sin(tl+c.llA)*lgL,lfY=lhY+cos(tl+c.llA)*lgL,rfX=rhX+sin(tl+c.rlA)*lgL,rfY=rhY+cos(tl+c.rlA)*lgL;
+  const leX=(lSX+laHx)*.5+sin(tl+c.laA+.7)*9*S,leY=(lSY+laHy)*.5+cos(tl+c.laA+.7)*9*S;
+  const reX=(rSX+raHx)*.5+sin(tl-c.raA-.7)*9*S,reY=(rSY+raHy)*.5+cos(tl-c.raA-.7)*9*S;
+  const lkX=(lhX+lfX)*.5-sin(tl)*7*S,lkY=(lhY+lfY)*.5-cos(tl)*7*S,rkX=(rhX+rfX)*.5-sin(tl)*7*S,rkY=(rhY+rfY)*.5-cos(tl)*7*S;
+  return{hx,hy,chX,chY,nkX,nkY,hdX,hdY,lSX,lSY,rSX,rSY,laHx,laHy,raHx,raHy,lhX,lhY,rhX,rhY,lfX,lfY,rfX,rfY,leX,leY,reX,reY,lkX,lkY,rkX,rkY};
+}
+
+function drawC(c){
+  const j=getJ(c),fl=c.flash>0,isBlue=c.col==='#185FA5';
+  const stk=fl?(isBlue?'#85B7EB':'#F09595'):c.col,body=isBlue?'#0a2235':'#2d0a0a',lw=S*3.2,inAir=!c.onGround;
+  ct.save();ct.lineCap='round';ct.lineJoin='round';
+  if(inAir&&c.airTime>5){ct.save();ct.globalAlpha=Math.min(c.airTime/30,.5)*.18;const g=ct.createRadialGradient(j.hdX,j.hdY,0,j.hdX,j.hdY,22*S);g.addColorStop(0,stk);g.addColorStop(1,'transparent');ct.beginPath();ct.arc(j.hdX,j.hdY,22*S,0,Math.PI*2);ct.fillStyle=g;ct.fill();ct.restore();}
+  ct.globalAlpha=.38;ct.strokeStyle=stk;ct.lineWidth=lw;
+  ct.beginPath();ct.moveTo(j.rSX,j.rSY);ct.quadraticCurveTo(j.reX,j.reY,j.raHx,j.raHy);ct.stroke();
+  ct.beginPath();ct.arc(j.raHx,j.raHy,4*S,0,Math.PI*2);ct.fillStyle=stk;ct.fill();
+  ct.lineWidth=lw*1.2;ct.beginPath();ct.moveTo(j.lhX,j.lhY);ct.quadraticCurveTo(j.lkX,j.lkY,j.lfX,j.lfY);ct.stroke();
+  ct.lineWidth=lw;ct.beginPath();ct.moveTo(j.lfX,j.lfY);ct.lineTo(j.lfX+c.facing*11*S,j.lfY+1);ct.stroke();
+  ct.globalAlpha=1;
+  ct.beginPath();ct.moveTo(j.lSX,j.lSY);ct.lineTo(j.rSX,j.rSY);ct.lineTo(j.rhX,j.rhY);ct.lineTo(j.lhX,j.lhY);ct.closePath();ct.fillStyle=body;ct.fill();ct.strokeStyle=stk;ct.lineWidth=lw*.9;ct.stroke();
+  ct.beginPath();ct.moveTo(j.hx,j.hy);ct.lineTo(j.chX,j.chY);ct.lineTo(j.nkX,j.nkY);ct.stroke();
+  ct.lineWidth=lw*1.2;ct.beginPath();ct.moveTo(j.rhX,j.rhY);ct.quadraticCurveTo(j.rkX,j.rkY,j.rfX,j.rfY);ct.stroke();
+  ct.lineWidth=lw;ct.beginPath();ct.moveTo(j.rfX,j.rfY);ct.lineTo(j.rfX+c.facing*13*S,j.rfY+1);ct.stroke();
+  ct.beginPath();ct.moveTo(j.lSX,j.lSY);ct.quadraticCurveTo(j.leX,j.leY,j.laHx,j.laHy);ct.stroke();
+  const fr=(c.punching>5?7:5)*S;
+  ct.beginPath();ct.arc(j.laHx,j.laHy,fr,0,Math.PI*2);ct.fillStyle=c.punching>5?stk:body;ct.fill();ct.strokeStyle=stk;ct.lineWidth=lw*.7;ct.stroke();
+  if(c.punching>14){ct.globalAlpha=(c.punching-14)/8*.5;ct.beginPath();ct.arc(j.laHx,j.laHy,fr+7*S,0,Math.PI*2);ct.lineWidth=lw*.5;ct.stroke();ct.globalAlpha=1;}
+  ct.lineWidth=lw;ct.beginPath();ct.moveTo(j.nkX,j.nkY);ct.lineTo(j.hdX-Math.sin(c.lean+c.wobble)*4*S,j.hdY+Math.cos(c.lean+c.wobble)*3*S+1);ct.stroke();
+  const hr=15*S;
+  const av=c.isMe?getMyAC():getOppAC();
+  ct.save();ct.beginPath();ct.arc(j.hdX,j.hdY,hr,0,Math.PI*2);ct.clip();ct.drawImage(av,j.hdX-hr,j.hdY-hr,hr*2,hr*2);ct.restore();
+  ct.beginPath();ct.arc(j.hdX,j.hdY,hr,0,Math.PI*2);ct.strokeStyle=stk;ct.lineWidth=lw*.75;ct.stroke();
+  if(fl){ct.globalAlpha=.28;ct.beginPath();ct.arc(j.hdX,j.hdY,hr+4*S,0,Math.PI*2);ct.lineWidth=lw*.5;ct.stroke();ct.globalAlpha=1;}
+  if(inAir&&c.airTime>8){const spd=Math.abs(c.vy)+Math.abs(c.vx);if(spd>1.5){ct.save();ct.globalAlpha=Math.min(c.airTime/40,1)*.13;ct.strokeStyle=stk;ct.lineWidth=1;ct.lineCap='round';for(let i=0;i<4;i++){const ox=Math.sin(i*1.5+c.airPhase)*28*S,oy=Math.cos(i*1.1+c.airPhase)*18*S,len=(7+i*3)*S*Math.min(spd/5,1);ct.beginPath();ct.moveTo(j.chX+ox,j.chY+oy);ct.lineTo(j.chX+ox-c.vx*len*.4,j.chY+oy-c.vy*len*.4);ct.stroke();}ct.restore();}}
+  const la=frame-c.landFrame;
+  if(la<12){const t=la/12,sq=Math.sin(t*Math.PI)*.3;ct.save();ct.globalAlpha=(1-t)*.3;ct.strokeStyle=stk;ct.lineWidth=lw*1.5;ct.lineCap='round';ct.beginPath();ct.moveTo(c.x-20*S*(1-t+sq),GND);ct.lineTo(c.x+20*S*(1-t+sq),GND);ct.stroke();ct.restore();}
+  ct.restore();
+}
+
+// Drag
+const VB=10;let velBuf=[],pressing=false,lastTap=0;
+let dSX=0,dSY=0,dCX=0,dCY=0;
+function evP(e){const r=cv.getBoundingClientRect(),s=e.touches?e.touches[0]:e;return{x:(s.clientX-r.left)*(GW/r.width),y:(s.clientY-r.top)*(GH/r.height)};}
+function pushV(x,y){velBuf.push({x,y,t:performance.now()});if(velBuf.length>VB)velBuf.shift();}
+function getFV(){if(velBuf.length<2)return{vx:0,vy:0};const rc=velBuf.slice(-5),a=rc[0],b=rc[rc.length-1],dt=b.t-a.t;if(dt<1)return{vx:0,vy:0};return{vx:(b.x-a.x)/dt*16,vy:(b.y-a.y)/dt*16};}
+function onDn(e){if(over||!player)return;e.preventDefault();const p=evP(e);pressing=true;velBuf=[];dSX=p.x;dSY=p.y;dCX=p.x;dCY=p.y;pushV(p.x,p.y);}
+function onMv(e){if(!pressing)return;e.preventDefault();const p=evP(e);dCX=p.x;dCY=p.y;pushV(p.x,p.y);}
+function onUp(){if(!pressing)return;const fv=getFV(),sp=Math.sqrt(fv.vx**2+fv.vy**2);if(sp>2&&player){player.vx=cl(fv.vx*.30,-8,8);player.vy=cl(fv.vy*.24,-7,4);player.flung=true;player.laV+=(Math.random()-.5)*.8;player.raV+=(Math.random()-.5)*.8;player.llV+=(Math.random()-.5)*.4;player.rlV+=(Math.random()-.5)*.4;}pressing=false;velBuf=[];dCX=dSX;dCY=dSY;}
+cv.addEventListener('mousedown',e=>{onDn(e);cv.style.cursor='crosshair';});
+cv.addEventListener('mousemove',onMv);
+cv.addEventListener('mouseup',()=>{onUp();cv.style.cursor='crosshair';});
+cv.addEventListener('mouseleave',()=>{onUp();cv.style.cursor='crosshair';});
+cv.addEventListener('touchstart',e=>{const n=Date.now();if(n-lastTap<280&&player&&!over)doSwing(player);lastTap=n;onDn(e);},{passive:false});
+cv.addEventListener('touchmove',onMv,{passive:false});
+cv.addEventListener('touchend',onUp);
+function getWlk(){if(!pressing)return{x:0,y:0};return{x:cl((dCX-dSX)/50,-1,1),y:cl((dCY-dSY)/50,-1,1)};}
+
+const MXD=200;
+function drawArrow(){
+  if(!pressing||!player)return;
+  const dx=dCX-dSX,dy=dCY-dSY,rawL=Math.sqrt(dx**2+dy**2);
+  if(rawL<10)return;
+  const cL=Math.min(rawL,MXD),pw=cL/MXD,nx=dx/rawL,ny=dy/rawL;
+  const aLen=30+pw*130,bx=player.x,by=player.y-50*S,ex=bx+nx*aLen,ey=by+ny*aLen;
+  const r2=Math.round(pw<.5?lr(60,240,pw*2):240),g2=Math.round(pw<.5?lr(210,220,pw*2):lr(220,50,(pw-.5)*2));
+  ct.save();ct.globalAlpha=.6+pw*.3;ct.strokeStyle=ct.fillStyle=`rgb(${r2},${g2},60)`;ct.lineCap='round';ct.lineJoin='round';
+  ct.setLineDash([Math.round(lr(10,5,pw)),Math.round(lr(5,3,pw))]);
+  ct.lineWidth=2+pw*1.5;ct.beginPath();ct.moveTo(bx,by);ct.lineTo(ex,ey);ct.stroke();ct.setLineDash([]);
+  const hL=12+pw*10,hA=.38,ang=Math.atan2(ny,nx);
+  ct.beginPath();ct.moveTo(ex,ey);ct.lineTo(ex-hL*Math.cos(ang-hA),ey-hL*Math.sin(ang-hA));ct.lineTo(ex-hL*Math.cos(ang+hA),ey-hL*Math.sin(ang+hA));ct.closePath();ct.fill();
+  ct.beginPath();ct.arc(bx,by,3.5,0,Math.PI*2);ct.fill();
+  ct.globalAlpha=.85;ct.font=`bold ${10+Math.round(pw*4)}px system-ui`;
+  ct.fillText(pw>=.98?'MAX!':Math.round(pw*100)+'%',ex+(-ny*15)+nx*5,ey+(nx*15)+ny*5);
+  ct.restore();
+}
+
+// Bot
+let botDec={inX:0,inY:0,timer:0};
+function thinkBot(){
+  if(botDec.timer>0){botDec.timer--;return;}
+  const dx=player.x-bot.x,adx=Math.abs(dx),roll=Math.random();
+  botDec.timer=35+Math.floor(Math.random()*80);
+  if(roll<.12){botDec.inX=(Math.random()-.5)*1.0;botDec.inY=0;}
+  else if(roll<.22){botDec.inX=-Math.sign(dx)*(.2+Math.random()*.3);botDec.inY=0;}
+  else if(roll<.30){botDec.inX=0;botDec.inY=0;}
+  else if(roll<.42&&bot.onGround&&adx<260){botDec.inX=Math.sign(dx)*.9;botDec.inY=-.9;}
+  else{botDec.inX=Math.sign(dx)*(.45+Math.random()*.45);botDec.inY=0;}
+  if(Math.random()<.28&&adx<150)doSwing(bot);
+}
+function updBot(){thinkBot();const inY=(botDec.inY<-.3&&bot.onGround)?botDec.inY:0;updC(bot,botDec.inX,inY);if(inY<-.3)botDec.inY=0;}
+
+const CR=55*S;
+function collide(){
+  const dx=bot.x-player.x,dy=(bot.y-50*S)-(player.y-50*S),d=Math.sqrt(dx**2+dy**2)||1;
+  if(d<CR){
+    const nx=dx/d,ny=dy/d,sep=(CR-d)*.5;
+    player.x-=nx*sep*.8;bot.x+=nx*sep*.8;player.y-=ny*sep*.4;bot.y+=ny*sep*.4;
+    // In online mode, each player is authoritative for their own HP
+    // The punch damage just affects the opponent visually, HP is synced via 'hp' message
+    if(player.punching>12){
+      const dm=8+Math.min(Math.abs(player.vx)*2.5,12);
+      bot.hp=Math.max(0,bot.hp-dm);bot.flash=14;wobHit(bot,nx*2.5,ny*1.5);
+      score+=Math.round(dm);
+      spP(player.x+dx*.5,player.y-50*S+dy*.5,'#E24B4A',7);
+      spD(bot.x,bot.y-90*S,dm);uiUp();
+    }
+    if(bot.punching>12){
+      const dm=14+Math.min(Math.abs(bot.vx)*3,14);
+      player.hp=Math.max(0,player.hp-dm);player.flash=18;wobHit(player,-nx*3,ny*2);
+      spP(player.x,player.y-50*S,'#85B7EB',7);
+      spD(player.x,player.y-90*S,dm);
+      if(gameMode==='online') wsSend({type:'hp',hp:player.hp});
+      uiUp();
+    }
+    if(gameMode==='bot'){
+      const rv=Math.sqrt((player.vx-bot.vx)**2+(player.vy-bot.vy)**2);
+      if(rv>2){const dm=rv;bot.hp=Math.max(0,bot.hp-dm*.6);player.hp=Math.max(0,player.hp-dm*.4);wobHit(bot,nx*rv*.4,ny*rv*.25);wobHit(player,-nx*rv*.2,0);if(dm>1){bot.flash=6;uiUp();}}
+    }
+  }
+}
+function spP(x,y,col,n){for(let i=0;i<n;i++){const a=Math.random()*Math.PI*2,s=.8+Math.random()*2;parts.push({x,y,vx:Math.cos(a)*s,vy:Math.sin(a)*s-1,life:1,col,r:2+Math.random()*2.5});}}
+function spD(x,y,d){parts.push({txt:true,x,y,vy:-.9,life:1,t:'-'+Math.round(d)});}
+
+function uiUp(){
+  const pp=cl(player.hp,0,300)/3,bp=cl(bot.hp,0,300)/3;
+  document.getElementById('php').style.width=pp+'%';document.getElementById('bhp').style.width=bp+'%';
+  document.getElementById('php').style.background=pp>60?'#185FA5':pp>30?'#EF9F27':'#E24B4A';
+  document.getElementById('bhp').style.background=bp>60?'#A32D2D':bp>30?'#EF9F27':'#E24B4A';
+  document.getElementById('sc').textContent=score;
+}
+
+function drawBg(){
+  ct.fillStyle='#0a1220';ct.fillRect(0,0,GW,GH);
+  ct.fillStyle='rgba(255,255,255,.28)';[[80,22],[185,13],[305,30],[435,16],[555,28],[625,10],[42,48],[265,44]].forEach(([x,y])=>{ct.beginPath();ct.arc(x,y,1,0,Math.PI*2);ct.fill();});
+  const mx=GW-72;ct.beginPath();ct.arc(mx,44,20,0,Math.PI*2);ct.fillStyle='#e8dfc0';ct.fill();
+  ct.fillStyle='rgba(0,0,0,.09)';ct.beginPath();ct.arc(mx+7,34,5,0,Math.PI*2);ct.fill();ct.beginPath();ct.arc(mx-8,52,3,0,Math.PI*2);ct.fill();
+  ct.fillStyle='#0f1d30';ct.beginPath();ct.moveTo(0,GH);ct.lineTo(0,GND-55);ct.quadraticCurveTo(GW*.25,GND-100,GW*.5,GND-65);ct.quadraticCurveTo(GW*.75,GND-30,GW,GND-80);ct.lineTo(GW,GH);ct.closePath();ct.fill();
+  ct.fillStyle='#162538';ct.beginPath();ct.moveTo(0,GH);ct.lineTo(0,GND-25);ct.quadraticCurveTo(GW*.3,GND-50,GW*.6,GND-30);ct.quadraticCurveTo(GW*.8,GND-14,GW,GND-42);ct.lineTo(GW,GH);ct.closePath();ct.fill();
+  ct.fillStyle='#1a2d1a';ct.fillRect(0,GND+2,GW,GH-GND);
+  ct.strokeStyle='#2a4020';ct.lineWidth=1.5;ct.beginPath();ct.moveTo(0,GND+2);ct.lineTo(GW,GND+2);ct.stroke();
+  ct.strokeStyle='#2a4020';ct.lineWidth=1;for(let i=20;i<GW;i+=26+Math.sin(i)*4){const h=2+Math.sin(i*.3)*2;ct.beginPath();ct.moveTo(i,GND+2);ct.lineTo(i-2,GND+2-h);ct.stroke();ct.beginPath();ct.moveTo(i+4,GND+2);ct.lineTo(i+2,GND+2-h+1);ct.stroke();}
+}
+function drawPts(){parts.forEach(p=>{ct.save();ct.globalAlpha=p.life;if(p.txt){ct.font='bold 11px system-ui';ct.fillStyle='#E24B4A';ct.fillText(p.t,p.x,p.y);}else{ct.beginPath();ct.arc(p.x,p.y,p.r*p.life,0,Math.PI*2);ct.fillStyle=p.col;ct.fill();}ct.restore();});}
+
+function checkOver(){
+  if(over)return;
+  if(player.hp<=0||bot.hp<=0){
+    over=true;const win=bot.hp<=0;
+    if(win){wins++;if(score>best)best=score;}else losses++;
+    document.getElementById('go-t').textContent=win?'You win!':'You lost!';
+    const sw=win?['Clean KO. Score: ','GG. Score: ','Demolished. Score: ']:['Ouch. Score: ','Revenge. Score: ','Try again. Score: '];
+    document.getElementById('go-s').textContent=sw[Math.floor(Math.random()*sw.length)]+score;
+    document.getElementById('btn-rematch').disabled=false;
+    document.getElementById('go-waiting').style.display='none';
+    document.getElementById('go').style.display='flex';
+  }
+}
+
+let player=null,bot=null,gRAF=null;
+function resetGame(){
+  // In online: host is always left (blue), guest is right (red)
+  const isHost = gameMode==='bot' || myRole==='host';
+  const px = isHost ? GW*.22 : GW*.78;
+  const bx = isHost ? GW*.78 : GW*.22;
+  const pCol = isHost ? '#185FA5' : '#A32D2D';
+  const bCol = isHost ? '#A32D2D' : '#185FA5';
+
+  player=mkC(px,pCol,true); player.y=GND;
+  bot=mkC(bx,bCol,false);   bot.y=GND;
+  botDec={inX:0,inY:0,timer:0};score=0;over=false;frame=0;parts=[];pressing=false;velBuf=[];sfcnt=0;
+  document.getElementById('go').style.display='none';
+  document.getElementById('btn-rematch').disabled=false;
+  document.getElementById('go-waiting').style.display='none';
+  uiUp();refreshAvatars();
+
+  if(!gRAF){(function loop(){
+    frame++;drawBg();
+    const wi=getWlk();let inX=wi.x,inY=wi.y;
+    if(keys['KeyA']||keys['ArrowLeft'])inX=-1;if(keys['KeyD']||keys['ArrowRight'])inX=1;if(keys['KeyW']||keys['ArrowUp'])inY=-1;
+    if(!over){
+      updC(player,inX,inY);
+      if(gameMode==='bot') updBot();
+      else updC(bot,0,0); // remote player's physics applied via applyRemoteState
+      collide();checkOver();
+      sfcnt++;if(sfcnt%3===0&&gameMode==='online')pushState();
+    }else{updC(player,0,0);updC(bot,0,0);}
+    parts=parts.filter(p=>{if(p.txt){p.y+=p.vy;p.life-=.014;return p.life>0;}p.x+=p.vx;p.y+=p.vy;p.vy+=.02;p.life-=.017;return p.life>0;});
+    drawC(bot);drawC(player);drawArrow();drawPts();
+    gRAF=requestAnimationFrame(loop);
+  })();}
+}
+
+// Boot
+goSetup();
+</script>
+</body>
+</html>
